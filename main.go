@@ -1,8 +1,9 @@
 // This script is meant to help verify 'bulk correction' files for submission
 // to MaxMind. The files are expected to (mostly) follow the format provided by the RFC at
 // https://datatracker.ietf.org/doc/rfc8805/
-// Region codes without the country prefix are accepted. eg, 'NY' is allowed, along with
-// 'US-NY' for the state of New York in the United States.
+// By default, a region code must have the country prefix. For example, 'US-NY' is
+// allowed for the state of New York in the United States, but 'NY' is not. The -lax
+// flag allows both.
 // Beyond verifying that the format of the data is correct, the script will also compare
 // the corrections against a given MMDB, reporting on how many corrections differ from
 // the contents in the database.

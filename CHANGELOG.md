@@ -1,5 +1,14 @@
 ## CHANGELOG
 
+## 5.0.1
+
+- `Options.HideFilePathsInErrorMessages` now also removes the file path from the
+  underlying error when `ProcessGeofeed` cannot open or read the geofeed, or
+  cannot open the City or ISP database. Previously, the path still appeared in
+  the error message. When the option is on, the error no longer wraps an
+  `*fs.PathError`. It still matches errors such as `fs.ErrNotExist`. Reported by
+  xzsxhcs. GitHub #269.
+
 ## 5.0.0 (2026-11-12)
 
 - Updated `github.com/oschwald/maxminddb-golang/v2` from v2.1.0 to v2.9.0. This

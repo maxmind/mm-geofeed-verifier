@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -136,13 +137,14 @@ func (fr FailureReason) Description() string {
 
 // Options contains configuration options for geofeed verification.
 type Options struct {
-	// // LaxMode controls validation for region codes. If LaxMode is false
+	// LaxMode controls validation for region codes. If LaxMode is false
 	// (default), ISO-3166-2 region codes format is required. Otherwise region
 	// code is accepted both with or without country code.
 	LaxMode bool
 	// HideFilePathsInErrorMessages, if set to true, will prevent file paths
 	// from appearing in error messages. This reduces information leakage in
-	// contexts where the error messages might be shared.
+	// contexts where the error messages might be shared. It also applies to
+	// Result.FailureDiagnostic.
 	HideFilePathsInErrorMessages bool
 	// EmptyOK, if set to true, will consider a geofeed with no records to be
 	// valid. The default behavior (false) requires a geofeed to not be empty.
@@ -168,7 +170,7 @@ func ProcessGeofeed(
 	geofeedData, err := os.ReadFile(filepath.Clean(geofeedFilename))
 	if err != nil {
 		if opts.HideFilePathsInErrorMessages {
-			return c, fmt.Errorf("unable to open file: %w", err)
+			return c, fmt.Errorf("unable to open file: %w", withoutFilePath(err))
 		}
 		return c, fmt.Errorf("unable to open %s: %w", geofeedFilename, err)
 	}
@@ -189,7 +191,7 @@ func ProcessGeofeed(
 				return c, fmt.Errorf(
 					"unable to open MMDB: %w: %w",
 					ErrDatabaseLookup,
-					err,
+					withoutFilePath(err),
 				)
 			}
 			return c, fmt.Errorf(
@@ -208,7 +210,7 @@ func ProcessGeofeed(
 					return c, fmt.Errorf(
 						"unable to open ISP MMDB: %w: %w",
 						ErrDatabaseLookup,
-						err,
+						withoutFilePath(err),
 					)
 				}
 				return c, fmt.Errorf(
@@ -324,6 +326,16 @@ func ProcessGeofeed(
 	}
 
 	return c, nil
+}
+
+// withoutFilePath removes the file path that an *fs.PathError adds to its
+// message. It keeps the operation, such as "open" or "read". The error it
+// returns still matches sentinels such as fs.ErrNotExist.
+func withoutFilePath(err error) error {
+	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+		return fmt.Errorf("%s: %w", pathErr.Op, pathErr.Err)
+	}
+	return err
 }
 
 // isBlank reports whether row carries no data at all. csv.Reader skips a
