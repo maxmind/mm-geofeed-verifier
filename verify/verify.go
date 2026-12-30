@@ -142,7 +142,8 @@ type Options struct {
 	LaxMode bool
 	// HideFilePathsInErrorMessages, if set to true, will prevent file paths
 	// from appearing in error messages. This reduces information leakage in
-	// contexts where the error messages might be shared.
+	// contexts where the error messages might be shared. It also applies to
+	// Result.FailureDiagnostic.
 	HideFilePathsInErrorMessages bool
 	// EmptyOK, if set to true, will consider a geofeed with no records to be
 	// valid. The default behavior (false) requires a geofeed to not be empty.
