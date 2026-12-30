@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -169,7 +170,7 @@ func ProcessGeofeed(
 	geofeedData, err := os.ReadFile(filepath.Clean(geofeedFilename))
 	if err != nil {
 		if opts.HideFilePathsInErrorMessages {
-			return c, fmt.Errorf("unable to open file: %w", err)
+			return c, fmt.Errorf("unable to open file: %w", withoutFilePath(err))
 		}
 		return c, fmt.Errorf("unable to open %s: %w", geofeedFilename, err)
 	}
@@ -190,7 +191,7 @@ func ProcessGeofeed(
 				return c, fmt.Errorf(
 					"unable to open MMDB: %w: %w",
 					ErrDatabaseLookup,
-					err,
+					withoutFilePath(err),
 				)
 			}
 			return c, fmt.Errorf(
@@ -209,7 +210,7 @@ func ProcessGeofeed(
 					return c, fmt.Errorf(
 						"unable to open ISP MMDB: %w: %w",
 						ErrDatabaseLookup,
-						err,
+						withoutFilePath(err),
 					)
 				}
 				return c, fmt.Errorf(
@@ -325,6 +326,16 @@ func ProcessGeofeed(
 	}
 
 	return c, nil
+}
+
+// withoutFilePath removes the file path that an *fs.PathError adds to its
+// message. It keeps the operation, such as "open" or "read". The error it
+// returns still matches sentinels such as fs.ErrNotExist.
+func withoutFilePath(err error) error {
+	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+		return fmt.Errorf("%s: %w", pathErr.Op, pathErr.Err)
+	}
+	return err
 }
 
 // isBlank reports whether row carries no data at all. csv.Reader skips a

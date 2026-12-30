@@ -1,6 +1,8 @@
 package verify
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -896,6 +898,71 @@ func TestProcessGeofeedUnreadableCSVHidingFilePaths(t *testing.T) {
 	// option exists for, and it should fail loudly if the wording changes
 	// but the path creeps back in.
 	assert.NotContains(t, res.FailureDiagnostic, "testdata")
+}
+
+// TestProcessGeofeedOpenErrorHidingFilePaths proves
+// HideFilePathsInErrorMessages covers the underlying error too. The os package
+// puts the path in its own message, so leaving it out of ours is not enough.
+//
+// The cases do not pin the whole message, because its last part comes from the
+// operating system.
+func TestProcessGeofeedOpenErrorHidingFilePaths(t *testing.T) {
+	tests := []struct {
+		name       string
+		gf         string
+		db         string
+		isp        string
+		wantPrefix string
+		wantErrs   []error
+	}{
+		{
+			name:       "missing geofeed",
+			gf:         "testdata/does-not-exist.csv",
+			wantPrefix: "unable to open file: open: ",
+			wantErrs:   []error{fs.ErrNotExist},
+		},
+		{
+			// The open succeeds and the read fails.
+			name:       "geofeed is a directory",
+			gf:         "testdata",
+			wantPrefix: "unable to open file: read: ",
+		},
+		{
+			name:       "missing City database",
+			gf:         "testdata/geofeed-valid.csv",
+			db:         "testdata/does-not-exist.mmdb",
+			wantPrefix: "unable to open MMDB: mmdb lookup failed: open: ",
+			wantErrs:   []error{ErrDatabaseLookup, fs.ErrNotExist},
+		},
+		{
+			name:       "missing ISP database",
+			gf:         "testdata/geofeed-valid.csv",
+			db:         "testdata/GeoIP2-City-Test.mmdb",
+			isp:        "testdata/does-not-exist.mmdb",
+			wantPrefix: "unable to open ISP MMDB: mmdb lookup failed: open: ",
+			wantErrs:   []error{ErrDatabaseLookup, fs.ErrNotExist},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := ProcessGeofeed(
+				test.gf,
+				test.db,
+				test.isp,
+				Options{HideFilePathsInErrorMessages: true},
+			)
+			require.Error(t, err)
+			assert.True(t, strings.HasPrefix(err.Error(), test.wantPrefix))
+			assert.NotContains(t, err.Error(), "testdata")
+			// The path must not be reachable through the error chain either.
+			_, ok := errors.AsType[*fs.PathError](err)
+			assert.False(t, ok)
+			for _, wantErr := range test.wantErrs {
+				require.ErrorIs(t, err, wantErr)
+			}
+		})
+	}
 }
 
 // TestResultZeroValueFailureIsNone guards against FailureReason's zero value
