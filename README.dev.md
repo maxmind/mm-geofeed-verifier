@@ -12,7 +12,7 @@
 - Create a branch e.g. `horgh/release` and switch to it.
   - `main` is protected.
 - Set the release version and release date in `CHANGELOG.md`. Be sure the
-  version follows [Semantic Versionsing](https://semver.org/).
+  version follows [Semantic Versioning](https://semver.org/).
   - Mention recent changes if needed.
 - Commit these changes.
 - Run `dev-bin/release.sh`.

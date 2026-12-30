@@ -136,7 +136,7 @@ func (fr FailureReason) Description() string {
 
 // Options contains configuration options for geofeed verification.
 type Options struct {
-	// // LaxMode controls validation for region codes. If LaxMode is false
+	// LaxMode controls validation for region codes. If LaxMode is false
 	// (default), ISO-3166-2 region codes format is required. Otherwise region
 	// code is accepted both with or without country code.
 	LaxMode bool
